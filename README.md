@@ -1,68 +1,148 @@
-# FLO EV Charging for Home Assistant
+<p align="center">
+  <img src="custom_components/flo_ev/brand/icon@2x.png" alt="FLO EV Charging" width="128">
+</p>
 
-[Version française](README.fr.md)
+<h1 align="center">FLO EV Charging for Home Assistant</h1>
 
-Brings your **FLO Home** charging station into Home Assistant: live status, charging sessions, energy and cost,
-plus buttons to start and stop charging.
+<p align="center">
+  Your <b>FLO Home</b> charging station in Home Assistant: live status, charging sessions, energy, cost,<br>
+  and buttons to start or stop charging.
+</p>
 
-> **Unofficial.** This project is not affiliated with, endorsed by or supported by FLO. It uses the same cloud
-> API as the FLO mobile app, which FLO may change at any time. Use it at your own risk.
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge" alt="HACS Custom"></a>
+  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fn0delogic%2Fha-flo-ev%2Fmain%2Fcustom_components%2Fflo_ev%2Fmanifest.json&query=%24.version&label=version&style=for-the-badge&color=30d158" alt="Version">
+  <img src="https://img.shields.io/badge/Home%20Assistant-2025.2%2B-18BCF2.svg?style=for-the-badge&logo=homeassistant&logoColor=white" alt="Home Assistant 2025.2+">
+  <a href="https://github.com/n0delogic/ha-flo-ev/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/n0delogic/ha-flo-ev/validate.yml?branch=main&style=for-the-badge&label=checks" alt="Checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/n0delogic/ha-flo-ev?style=for-the-badge" alt="License"></a>
+</p>
 
-## What you get
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=n0delogic&repository=ha-flo-ev&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a>
+  <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=flo_ev"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add the integration"></a>
+</p>
 
-One device per FLO Home station on your account, with:
+<p align="center"><a href="README.fr.md">🇫🇷 Version française</a></p>
 
-| Entity | Details |
+> [!IMPORTANT]
+> **Unofficial project.** It is not affiliated with, endorsed by or supported by FLO. It talks to the same cloud API
+> as the FLO mobile app, which FLO can change at any time. Use it at your own risk.
+
+---
+
+## ✨ Features
+
+- 🔌 **Live status** of the station: available, vehicle plugged in, charging, paused, finished, faulted, offline
+- ⚡ **Start and stop charging** from Home Assistant, a dashboard or an automation
+- 📊 **Last session**: energy, cost, start, end and duration
+- 🗓️ **Totals** for the last 31 days and the last 12 months, energy and cost, as computed by FLO
+- 🔋 **Lifetime energy** sensor, ready for the **Energy dashboard**
+- 💲 Costs use the **rate set in your FLO account** and the currency of your Home Assistant
+- 🔐 Sign in once with your FLO email and password; Home Assistant asks again only if FLO stops accepting the session
+- 🏠 One device per station, several stations per account
+- 🌍 English and French
+
+## 🚀 Installation
+
+### With HACS (recommended)
+
+1. Click the **Open in HACS** button above, or in HACS open the menu (⋮) > **Custom repositories** and add
+   `https://github.com/n0delogic/ha-flo-ev` with the type **Integration**.
+2. Download **FLO EV Charging**, then restart Home Assistant.
+3. Click **Add the integration** above, or go to **Settings > Devices & services > Add integration > FLO EV Charging**.
+4. Sign in with the email and password you use in the FLO app.
+
+### Manually
+
+Copy `custom_components/flo_ev` into the `custom_components` folder of your configuration, restart Home Assistant,
+then add the integration as above.
+
+## 📟 Entities
+
+| Entity | Type | Notes |
+| --- | --- | --- |
+| Status | Sensor | `available`, `plugged_in`, `charging`, `suspended_ev`, `suspended_evse`, `finished`, `faulted`, ... |
+| Vehicle plugged in | Binary sensor | Plug |
+| Charging | Binary sensor | Battery charging |
+| Online | Binary sensor | Connected to the FLO network (diagnostic) |
+| Last session energy | Sensor (kWh) | Attributes: `start`, `end`, `duration_min`, `cost`, `rate` |
+| Last session cost | Sensor | In your currency |
+| Energy / cost, last 31 days | Sensors | As reported by FLO |
+| Energy / cost, last 12 months | Sensors | As reported by FLO |
+| Total energy delivered | Sensor (kWh) | `total_increasing`, for the Energy dashboard |
+| Energy rate | Sensor | Diagnostic |
+| Maximum current | Sensor (A) | Diagnostic |
+| Start charging, Stop charging | Buttons | Stations that support remote start and stop |
+
+The station state is refreshed every minute. History and totals are refreshed every 10 minutes and right after a
+session ends or a button is pressed.
+
+## 🤖 Automation ideas
+
+**Tell me when charging is done**
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.flo_home_x6_charging   # your "Charging" entity
+    from: "on"
+    to: "off"
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      message: >
+        Charging finished: {{ states('sensor.flo_home_x6_last_session_energy') }} kWh,
+        {{ states('sensor.flo_home_x6_last_session_cost') }} $.
+```
+
+**Start charging during off-peak hours** (if your car does not schedule it itself)
+
+```yaml
+triggers:
+  - trigger: time
+    at: "22:00:00"
+conditions:
+  - condition: state
+    entity_id: binary_sensor.flo_home_x6_vehicle_plugged_in
+    state: "on"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.flo_home_x6_start_charging
+```
+
+**Energy dashboard:** add *Total energy delivered* under *Individual devices*.
+
+## ✅ Supported stations
+
+FLO Home stations shown in the FLO app under *My station* (X3, X5, X6, X8 on current firmware).
+
+| Model | Status |
 | --- | --- |
-| Status | Available, plugged in, charging, paused (vehicle or station), finished, faulted, offline... |
-| Vehicle plugged in, Charging | Binary sensors, handy for automations |
-| Online | Whether the station is connected to the FLO network |
-| Last session energy and cost | With start, end and duration as attributes |
-| Energy and cost, last 31 days and last 12 months | As reported by FLO |
-| Total energy delivered | Grows with every completed session; use it in the **Energy dashboard** |
-| Energy rate, maximum current | Diagnostic |
-| Start charging, Stop charging | Buttons (stations that support remote start and stop) |
+| FLO Home X6 | Tested (firmware 3.2.3) |
+| FLO Home X3, X5, X8 | Should work, reports welcome |
+| Public FLO stations | Not supported |
 
-Costs use the rate set in your FLO account and the currency of your Home Assistant installation.
+## 🔧 How it works
 
-The station state is read every minute; history and totals every 10 minutes and right after a session ends.
-
-## Supported stations
-
-FLO Home stations managed in the FLO app under *My station* (X3, X5, X6, X8 on current firmware).
-Tested on a **FLO Home X6** (firmware 3.2.3). Reports for other models are welcome.
-
-Public FLO stations are not supported.
-
-## Installation
-
-### HACS (recommended)
-
-1. In HACS, open the menu (three dots) and choose **Custom repositories**.
-2. Add `https://github.com/n0delogic/ha-flo-ev` with the category **Integration**.
-3. Install **FLO EV Charging**, then restart Home Assistant.
-
-### Manual
-
-Copy `custom_components/flo_ev` into the `custom_components` folder of your configuration, then restart.
-
-## Setup
-
-**Settings > Devices & services > Add integration > FLO EV Charging**, then sign in with the email and password
-of the FLO app. If FLO later stops accepting the saved sign-in, Home Assistant asks for the password again.
-
-## How it works
-
-The FLO Home X6 only talks to the FLO cloud (OCPP), so there is no local API. The integration signs in like the
-app (PingOne, authorization code with PKCE) and reads the `v3.1/homestation` endpoints of the app API. Your
-password and the renewal token stay in your Home Assistant configuration; they are only sent to FLO's sign-in
+The FLO Home X6 only talks to the FLO cloud (OCPP) and has no local API. The integration signs in the same way as the
+FLO app (PingOne, authorization code with PKCE) and reads the `v3.1/homestation` endpoints of the app API.
+Your password and the renewal token stay in your Home Assistant configuration and are only sent to FLO's sign-in
 service.
 
-## Troubleshooting
+## 🩺 Troubleshooting
 
-* Download the diagnostics from the device page (personal data is removed) and attach them to an issue.
-* Debug logs: add `custom_components.flo_ev: debug` under `logger:` in `configuration.yaml`.
+- **Diagnostics:** on the device page, *Download diagnostics*. Personal data (email, station ids, serial number) is removed.
+- **Debug logs:** add this to `configuration.yaml`, restart, and attach the log to your issue:
 
-## License
+  ```yaml
+  logger:
+    logs:
+      custom_components.flo_ev: debug
+  ```
 
-MIT
+- [Open an issue](https://github.com/n0delogic/ha-flo-ev/issues) with your station model and firmware.
+
+## 📄 License
+
+[MIT](LICENSE)
