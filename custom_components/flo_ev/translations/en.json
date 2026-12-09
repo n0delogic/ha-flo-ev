@@ -1,0 +1,121 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to FLO",
+        "description": "Use the email and password of the FLO app. This integration is not affiliated with FLO.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "Email of your FLO account.",
+          "password": "Password of your FLO account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to FLO again",
+        "description": "FLO no longer accepts the saved sign-in for {email}. Enter the password again.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Password of your FLO account."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "FLO refused the email or password.",
+      "cannot_connect": "Cannot reach FLO. Try again later.",
+      "unknown": "Unexpected error, see the logs."
+    },
+    "abort": {
+      "already_configured": "This FLO account is already added.",
+      "no_stations": "No FLO Home station was found on this account.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "plugged_in": {
+        "name": "Vehicle plugged in"
+      },
+      "charging": {
+        "name": "Charging"
+      }
+    },
+    "button": {
+      "start_charging": {
+        "name": "Start charging"
+      },
+      "stop_charging": {
+        "name": "Stop charging"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Available",
+          "plugged_in": "Plugged in",
+          "charging": "Charging",
+          "suspended_ev": "Paused by the vehicle",
+          "suspended_evse": "Paused by the station",
+          "finished": "Charging finished",
+          "reserved": "Reserved",
+          "unavailable": "Unavailable",
+          "faulted": "Faulted",
+          "blocked": "Blocked",
+          "out_of_order": "Out of order",
+          "unknown": "Unknown"
+        },
+        "state_attributes": {
+          "ocpi_status": {
+            "name": "OCPI status"
+          },
+          "last_updated": {
+            "name": "Last updated"
+          }
+        }
+      },
+      "last_session_energy": {
+        "name": "Last session energy"
+      },
+      "last_session_cost": {
+        "name": "Last session cost"
+      },
+      "energy_31d": {
+        "name": "Energy last 31 days"
+      },
+      "cost_31d": {
+        "name": "Cost last 31 days"
+      },
+      "energy_12m": {
+        "name": "Energy last 12 months"
+      },
+      "cost_12m": {
+        "name": "Cost last 12 months"
+      },
+      "lifetime_energy": {
+        "name": "Total energy delivered"
+      },
+      "energy_rate": {
+        "name": "Energy rate"
+      },
+      "max_current": {
+        "name": "Maximum current"
+      }
+    }
+  },
+  "exceptions": {
+    "station_unavailable": {
+      "message": "The station is not available right now."
+    },
+    "command_failed": {
+      "message": "FLO refused the command: {error}"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "domain": "flo_ev",
+  "name": "FLO EV Charging",
+  "codeowners": [
+    "@n0delogic"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/n0delogic/ha-flo-ev",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/n0delogic/ha-flo-ev/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,121 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion à FLO",
+        "description": "Utilisez le courriel et le mot de passe de l'app FLO. Cette intégration n'est pas affiliée à FLO.",
+        "data": {
+          "email": "Courriel",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "email": "Courriel de votre compte FLO.",
+          "password": "Mot de passe de votre compte FLO."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnexion à FLO",
+        "description": "FLO n'accepte plus la connexion enregistrée pour {email}. Saisissez à nouveau le mot de passe.",
+        "data": {
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "password": "Mot de passe de votre compte FLO."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "FLO a refusé le courriel ou le mot de passe.",
+      "cannot_connect": "Impossible de joindre FLO. Réessayez plus tard.",
+      "unknown": "Erreur inattendue, voir les journaux."
+    },
+    "abort": {
+      "already_configured": "Ce compte FLO est déjà ajouté.",
+      "no_stations": "Aucune borne FLO Home n'a été trouvée sur ce compte.",
+      "reauth_successful": "Reconnexion réussie."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "En ligne"
+      },
+      "plugged_in": {
+        "name": "Voiture branchée"
+      },
+      "charging": {
+        "name": "En charge"
+      }
+    },
+    "button": {
+      "start_charging": {
+        "name": "Démarrer la recharge"
+      },
+      "stop_charging": {
+        "name": "Arrêter la recharge"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "État",
+        "state": {
+          "available": "Disponible",
+          "plugged_in": "Voiture branchée",
+          "charging": "En charge",
+          "suspended_ev": "En pause (voiture)",
+          "suspended_evse": "En pause (borne)",
+          "finished": "Recharge terminée",
+          "reserved": "Réservée",
+          "unavailable": "Indisponible",
+          "faulted": "En défaut",
+          "blocked": "Bloquée",
+          "out_of_order": "Hors service",
+          "unknown": "Inconnu"
+        },
+        "state_attributes": {
+          "ocpi_status": {
+            "name": "Statut OCPI"
+          },
+          "last_updated": {
+            "name": "Dernière mise à jour"
+          }
+        }
+      },
+      "last_session_energy": {
+        "name": "Dernière recharge"
+      },
+      "last_session_cost": {
+        "name": "Coût de la dernière recharge"
+      },
+      "energy_31d": {
+        "name": "Énergie sur 31 jours"
+      },
+      "cost_31d": {
+        "name": "Coût sur 31 jours"
+      },
+      "energy_12m": {
+        "name": "Énergie sur 12 mois"
+      },
+      "cost_12m": {
+        "name": "Coût sur 12 mois"
+      },
+      "lifetime_energy": {
+        "name": "Énergie rechargée (cumul)"
+      },
+      "energy_rate": {
+        "name": "Tarif"
+      },
+      "max_current": {
+        "name": "Intensité maximale"
+      }
+    }
+  },
+  "exceptions": {
+    "station_unavailable": {
+      "message": "La borne n'est pas disponible pour le moment."
+    },
+    "command_failed": {
+      "message": "FLO a refusé la commande : {error}"
+    }
+  }
+}
