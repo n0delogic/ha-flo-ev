@@ -34,12 +34,15 @@
 
 - 🔌 **Live status** of the station: available, vehicle plugged in, charging, paused, finished, faulted, offline
 - ⚡ **Start and stop charging** from Home Assistant, a dashboard or an automation
+- 📈 **Live charging data**: power, current, voltage and energy of the session in progress
+- 🔒 **Restricted access** switch, the same setting as in the FLO app
 - 📊 **Last session**: energy, cost, start, end and duration
 - 🗓️ **Totals** for the last 31 days and the last 12 months, energy and cost, as computed by FLO
-- 🔋 **Lifetime energy** sensor, ready for the **Energy dashboard**
+- 🔋 **Lifetime energy** sensor that grows during the session, ready for the **Energy dashboard**
 - 💲 Costs use the **rate set in your FLO account** and the currency of your Home Assistant
 - 🔐 Sign in once with your FLO email and password; Home Assistant asks again only if FLO stops accepting the session
 - 🏠 One device per station, several stations per account
+- 🛠️ A repair notice if your account also has an older station the app API cannot serve
 - 🌍 English and French
 
 ## 🚀 Installation
@@ -64,6 +67,8 @@ then add the integration as above.
 | Status | Sensor | `available`, `plugged_in`, `charging`, `suspended_ev`, `suspended_evse`, `finished`, `faulted`, ... |
 | Vehicle plugged in | Binary sensor | Plug |
 | Charging | Binary sensor | Battery charging |
+| Power, Current, Voltage | Sensors (kW, A, V) | Live, during a session |
+| Session energy | Sensor (kWh) | Session in progress. Attributes: `session_state`, `start`, `open` |
 | Online | Binary sensor | Connected to the FLO network (diagnostic) |
 | Last session energy | Sensor (kWh) | Attributes: `start`, `end`, `duration_min`, `cost`, `rate` |
 | Last session cost | Sensor | In your currency |
@@ -73,9 +78,10 @@ then add the integration as above.
 | Energy rate | Sensor | Diagnostic |
 | Maximum current | Sensor (A) | Diagnostic |
 | Start charging, Stop charging | Buttons | Stations that support remote start and stop |
+| Restricted access | Switch | When on, a session only starts once approved (FLO app or the start button) |
 
-The station state is refreshed every minute. History and totals are refreshed every 10 minutes and right after a
-session ends or a button is pressed.
+The station state is refreshed every minute, every 30 seconds while a car is charging. History and totals are
+refreshed every 10 minutes and right after a session ends or a button is pressed.
 
 ## 🤖 Automation ideas
 
@@ -142,6 +148,11 @@ service.
   ```
 
 - [Open an issue](https://github.com/n0delogic/ha-flo-ev/issues) with your station model and firmware.
+
+## 🙏 Credits
+
+The live session data, the restricted access switch, the history paging and several sign-in fixes come from
+[jfchenier/ha-flo-ev](https://github.com/jfchenier/ha-flo-ev) by Jean-Francois Chenier, under the MIT license.
 
 ## 📄 License
 

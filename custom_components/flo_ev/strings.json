@@ -25,7 +25,7 @@
       }
     },
     "error": {
-      "invalid_auth": "FLO refused the email or password.",
+      "invalid_auth": "FLO refused the email or password, or the account needs an action in the FLO app (new terms, password change).",
       "cannot_connect": "Cannot reach FLO. Try again later.",
       "unknown": "Unexpected error, see the logs."
     },
@@ -80,6 +80,29 @@
           }
         }
       },
+      "power": {
+        "name": "Power"
+      },
+      "current": {
+        "name": "Current"
+      },
+      "voltage": {
+        "name": "Voltage"
+      },
+      "session_energy": {
+        "name": "Session energy",
+        "state_attributes": {
+          "session_state": {
+            "name": "Session state"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "open": {
+            "name": "Open"
+          }
+        }
+      },
       "last_session_energy": {
         "name": "Last session energy"
       },
@@ -107,6 +130,11 @@
       "max_current": {
         "name": "Maximum current"
       }
+    },
+    "switch": {
+      "restricted_access": {
+        "name": "Restricted access"
+      }
     }
   },
   "exceptions": {
@@ -115,6 +143,12 @@
     },
     "command_failed": {
       "message": "FLO refused the command: {error}"
+    }
+  },
+  "issues": {
+    "legacy_stations": {
+      "title": "Older FLO station not supported",
+      "description": "Your FLO account has {count} older home station(s), such as a G5 or an X3 on old firmware. FLO serves them through another API that this integration does not support yet, so they get no entities.\n\nTo help add support, [open an issue]({issues_url}) and attach the diagnostics (station ids, names and account details are removed)."
     }
   }
 }

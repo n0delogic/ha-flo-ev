@@ -26,7 +26,7 @@ class FloButtonDescription(ButtonEntityDescription):
 
 BUTTONS: tuple[FloButtonDescription, ...] = (
     FloButtonDescription(key="start_charging", press=lambda api, uid, evse: api.start_charging(uid, evse)),
-    FloButtonDescription(key="stop_charging", press=lambda api, uid, evse: api.stop_charging(uid, evse)),
+    FloButtonDescription(key="stop_charging", press=lambda api, uid, _evse: api.stop_charging(uid)),
 )
 
 

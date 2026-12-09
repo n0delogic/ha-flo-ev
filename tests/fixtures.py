@@ -25,7 +25,13 @@ HOME_STATIONS = {
             "firmwareVersion": "3.2.3",
             "schedule": {"kind": "manual", "isEnabled": True, "seasons": []},
             "demandResponse": {"upcoming": []},
-            "stationPreferences": {"nickname": "Garage"},
+            "stationPreferences": {
+                "nickname": "Garage",
+                "configurations": {
+                    "restrictedAccess": {"value": False, "version": "1.0.0"},
+                    "timezone": {"value": "America/Toronto", "version": "1.0.0"},
+                },
+            },
         }
     ],
     "legacyHomeStations": [],
@@ -66,3 +72,18 @@ def stations(status: str = "Available", online: bool = True) -> dict:
     data["ocpiHomeStations"][0]["evse"]["status"] = status
     data["ocpiHomeStations"][0]["connectionStatus"] = "Online" if online else "Offline"
     return data
+
+
+def live(
+    state: str = "Charging", wh: float = 10000.0, start: str = "2026-11-22T19:00:00-05:00", sid: str = "live-1"
+) -> dict:
+    """An entry of v3.1/user/sessions (its id differs from the history uid of the same session)."""
+    return {
+        "id": sid,
+        "sessionState": state,
+        "amperage": 32.0,
+        "voltage": 240.0,
+        "energyTransferredWh": wh,
+        "startDate": start,
+        "station": {"id": STATION_UID},
+    }

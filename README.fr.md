@@ -34,12 +34,15 @@
 
 - 🔌 **État en direct** de la borne : disponible, voiture branchée, en charge, en pause, recharge terminée, en défaut, hors ligne
 - ⚡ **Démarrer et arrêter la recharge** depuis Home Assistant, un tableau de bord ou une automatisation
+- 📈 **Recharge en direct** : puissance, intensité, tension et énergie de la recharge en cours
+- 🔒 Interrupteur **Accès restreint**, le même réglage que dans l'application FLO
 - 📊 **Dernière recharge** : énergie, coût, début, fin et durée
 - 🗓️ **Totaux** sur 31 jours et sur 12 mois, en énergie et en coût, tels que calculés par FLO
-- 🔋 Capteur d'**énergie cumulée**, prêt pour le **tableau Énergie**
+- 🔋 Capteur d'**énergie cumulée** qui progresse pendant la recharge, prêt pour le **tableau Énergie**
 - 💲 Les coûts utilisent **le tarif enregistré dans votre compte FLO** et la devise de votre Home Assistant
 - 🔐 Une seule connexion avec le courriel et le mot de passe FLO ; Home Assistant ne les redemande que si FLO refuse la session
 - 🏠 Un appareil par borne, plusieurs bornes par compte
+- 🛠️ Un avis de réparation si le compte comprend aussi une ancienne borne que l'API de l'application ne sert pas
 - 🌍 En français et en anglais
 
 ## 🚀 Installation
@@ -65,6 +68,8 @@ Home Assistant, puis ajoutez l'intégration comme ci-dessus.
 | État | Capteur | `available`, `plugged_in`, `charging`, `suspended_ev`, `suspended_evse`, `finished`, `faulted`... (affichés en français) |
 | Voiture branchée | Capteur binaire | Prise |
 | En charge | Capteur binaire | Batterie en charge |
+| Puissance, Intensité, Tension | Capteurs (kW, A, V) | En direct, pendant une recharge |
+| Énergie de la recharge en cours | Capteur (kWh) | Attributs : `session_state`, `start`, `open` |
 | En ligne | Capteur binaire | Connexion au réseau FLO (diagnostic) |
 | Dernière recharge | Capteur (kWh) | Attributs : `start`, `end`, `duration_min`, `cost`, `rate` |
 | Coût de la dernière recharge | Capteur | Dans votre devise |
@@ -74,8 +79,9 @@ Home Assistant, puis ajoutez l'intégration comme ci-dessus.
 | Tarif | Capteur | Diagnostic |
 | Intensité maximale | Capteur (A) | Diagnostic |
 | Démarrer la recharge, Arrêter la recharge | Boutons | Bornes qui acceptent le démarrage et l'arrêt à distance |
+| Accès restreint | Interrupteur | Activé, une recharge ne démarre qu'après validation (application FLO ou bouton Démarrer) |
 
-L'état de la borne est relu toutes les minutes. L'historique et les totaux sont relus toutes les 10 minutes, ainsi
+L'état de la borne est relu toutes les minutes, toutes les 30 secondes pendant une recharge. L'historique et les totaux sont relus toutes les 10 minutes, ainsi
 que juste après la fin d'une recharge ou l'appui sur un bouton.
 
 ## 🤖 Idées d'automatisations
@@ -144,6 +150,12 @@ sont envoyés qu'au service de connexion de FLO.
   ```
 
 - [Ouvrez un ticket](https://github.com/n0delogic/ha-flo-ev/issues) en indiquant le modèle et le micrologiciel de la borne.
+
+## 🙏 Remerciements
+
+Les données de recharge en direct, l'interrupteur d'accès restreint, la lecture de l'historique page par page et
+plusieurs correctifs de connexion viennent de [jfchenier/ha-flo-ev](https://github.com/jfchenier/ha-flo-ev), de
+Jean-Francois Chenier, sous licence MIT.
 
 ## 📄 Licence
 

@@ -25,7 +25,7 @@
       }
     },
     "error": {
-      "invalid_auth": "FLO a refusé le courriel ou le mot de passe.",
+      "invalid_auth": "FLO a refusé le courriel ou le mot de passe, ou le compte demande une action dans l'app FLO (nouvelles conditions, changement de mot de passe).",
       "cannot_connect": "Impossible de joindre FLO. Réessayez plus tard.",
       "unknown": "Erreur inattendue, voir les journaux."
     },
@@ -80,6 +80,29 @@
           }
         }
       },
+      "power": {
+        "name": "Puissance"
+      },
+      "current": {
+        "name": "Intensité"
+      },
+      "voltage": {
+        "name": "Tension"
+      },
+      "session_energy": {
+        "name": "Énergie de la recharge en cours",
+        "state_attributes": {
+          "session_state": {
+            "name": "État de la session"
+          },
+          "start": {
+            "name": "Début"
+          },
+          "open": {
+            "name": "En cours"
+          }
+        }
+      },
       "last_session_energy": {
         "name": "Dernière recharge"
       },
@@ -107,6 +130,11 @@
       "max_current": {
         "name": "Intensité maximale"
       }
+    },
+    "switch": {
+      "restricted_access": {
+        "name": "Accès restreint"
+      }
     }
   },
   "exceptions": {
@@ -115,6 +143,12 @@
     },
     "command_failed": {
       "message": "FLO a refusé la commande : {error}"
+    }
+  },
+  "issues": {
+    "legacy_stations": {
+      "title": "Ancienne borne FLO non prise en charge",
+      "description": "Votre compte FLO comprend {count} ancienne(s) borne(s), par exemple une G5 ou une X3 avec un ancien micrologiciel. FLO les sert par une autre API que cette intégration ne prend pas encore en charge : elles n'ont donc pas d'entités.\n\nPour aider à les prendre en charge, [ouvrez un ticket]({issues_url}) et joignez les diagnostics (les identifiants de borne, les noms et les données du compte en sont retirés)."
     }
   }
 }

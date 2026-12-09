@@ -1,4 +1,8 @@
-"""Pure helpers that turn FLO API responses into values. No Home Assistant imports, so they are easy to test."""
+"""Pure helpers that turn FLO API responses into values. No Home Assistant imports, so they are easy to test.
+
+The live session rules (which session belongs to a station, null amperage and voltage) follow
+jfchenier/ha-flo-ev, MIT licensed, Copyright (c) 2026 Jean-Francois Chenier.
+"""
 
 from __future__ import annotations
 
@@ -32,6 +36,20 @@ def stations(response: Any) -> list[dict[str, Any]]:
     return [s for s in response.get("ocpiHomeStations") or [] if isinstance(s, dict) and s.get("chargingStationUid")]
 
 
+def legacy_count(response: Any) -> int:
+    """Older home stations (G5, X3 on old firmware) use another API and are not supported."""
+    return len(response.get("legacyHomeStations") or []) if isinstance(response, dict) else 0
+
+
+def station_ids(station: dict[str, Any]) -> set[str]:
+    return {station[k] for k in ("chargingStationUid", "chargingStationId") if station.get(k)}
+
+
+def configurations(station: dict[str, Any]) -> dict[str, Any]:
+    """stationPreferences.configurations is {name: {value, version}}."""
+    return dict((station.get("stationPreferences") or {}).get("configurations") or {})
+
+
 def station_state(station: dict[str, Any]) -> dict[str, Any]:
     """Flatten a home station into the values the entities need."""
     evse = station.get("evse") or {}
@@ -54,6 +72,41 @@ def station_state(station: dict[str, Any]) -> dict[str, Any]:
         "last_updated": evse.get("lastUpdated") or station.get("lastUpdated"),
         "schedule_enabled": (station.get("schedule") or {}).get("isEnabled"),
         "upcoming_demand_response": len((station.get("demandResponse") or {}).get("upcoming") or []),
+        "ids": station_ids(station),
+        "restricted_access": (configurations(station).get("restrictedAccess") or {}).get("value")
+        if isinstance(configurations(station).get("restrictedAccess"), dict)
+        else None,
+    }
+
+
+ENDED_SESSION_STATES = ("SessionEnded", "Completed")
+
+
+def _float(value: Any) -> float:
+    """The API sends null for amperage and voltage when nothing flows."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def live_session(sessions: Any, ids: set[str]) -> dict[str, Any] | None:
+    """The station's open session (or, when all ended, the latest one), like the FLO app picks it."""
+    mine = [s for s in sessions or [] if isinstance(s, dict) and (s.get("station") or {}).get("id") in ids]
+    if not mine:
+        return None
+    open_ = [s for s in mine if s.get("sessionState") not in ENDED_SESSION_STATES]
+    s = max(open_ or mine, key=lambda x: x.get("startDate") or "")
+    amps, volts = _float(s.get("amperage")), _float(s.get("voltage"))
+    return {
+        "id": s.get("id"),
+        "state": s.get("sessionState") or "Unknown",
+        "open": s.get("sessionState") not in ENDED_SESSION_STATES,
+        "start": s.get("startDate"),
+        "power_w": round(amps * volts),
+        "voltage": volts,
+        "current": amps,
+        "energy_kwh": round(_float(s.get("energyTransferredWh")) / 1000, 3),
     }
 
 
@@ -133,12 +186,40 @@ def energy_rate(rate_response: Any, last: dict[str, Any] | None) -> float | None
     return None
 
 
-def new_completed_energy(history: Any, seen: set[str]) -> tuple[float, list[str]]:
-    """Energy (Wh) of completed sessions not counted yet, and their ids. Feeds the lifetime energy sensor."""
+def _when(value: Any) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def new_completed_energy(history: Any, seen: set[str], since: str | None = None) -> tuple[float, list[str]]:
+    """Energy (Wh) of completed sessions not counted yet, and their ids. Feeds the lifetime energy sensor.
+
+    With since, only sessions that ended after it count: older history pages are not new energy.
+    """
+    limit = _when(since) if since else None
     wh, ids = 0.0, []
-    for s in completed_sessions(history):
+    for s in sorted(completed_sessions(history), key=lambda x: x.get("endDate") or ""):
         uid = s.get("uid")
-        if uid and uid not in seen:
-            wh += float(s.get("energyTransferredWh") or 0)
-            ids.append(uid)
+        if not uid or uid in seen:
+            continue
+        end = _when(s.get("endDate"))
+        if limit and end and end < limit:
+            continue
+        wh += float(s.get("energyTransferredWh") or 0)
+        ids.append(uid)
     return wh, ids
+
+
+def has_session_started(history: Any, start: str | None, tolerance_s: int = 300) -> bool:
+    """True when the history lists a completed session that started at that time (ids differ between the
+    live list and the history)."""
+    when = _when(start)
+    if when is None:
+        return False
+    for s in completed_sessions(history):
+        other = _when(s.get("startDate"))
+        if other and abs((other - when).total_seconds()) <= tolerance_s:
+            return True
+    return False

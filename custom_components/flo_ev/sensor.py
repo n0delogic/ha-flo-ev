@@ -12,7 +12,13 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfElectricCurrent, UnitOfEnergy
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfElectricCurrent,
+    UnitOfElectricPotential,
+    UnitOfEnergy,
+    UnitOfPower,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -31,6 +37,11 @@ class FloSensorDescription(SensorEntityDescription):
     per_kwh: bool = False
 
 
+def _live(data: StationData, key: str, idle: Any) -> Any:
+    """Live value of the open session; idle value when nothing is charging."""
+    return data.session[key] if data.session and data.session["open"] else idle
+
+
 def _last(key: str) -> Callable[[StationData], Any]:
     return lambda d: (d.last_session or {}).get(key)
 
@@ -42,6 +53,43 @@ SENSORS: tuple[FloSensorDescription, ...] = (
         options=STATUS_OPTIONS,
         value=lambda d: d.state["status"],
         attributes=lambda d: {"ocpi_status": d.state["raw_status"], "last_updated": d.state["last_updated"]},
+    ),
+    FloSensorDescription(
+        key="power",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        suggested_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=1,
+        value=lambda d: _live(d, "power_w", 0),
+    ),
+    FloSensorDescription(
+        key="current",
+        device_class=SensorDeviceClass.CURRENT,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        suggested_display_precision=1,
+        value=lambda d: _live(d, "current", 0),
+    ),
+    FloSensorDescription(
+        key="voltage",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=0,
+        value=lambda d: _live(d, "voltage", None) or None,
+    ),
+    FloSensorDescription(
+        key="session_energy",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value=lambda d: d.session["energy_kwh"] if d.session else None,
+        attributes=lambda d: (
+            {"session_state": d.session["state"], "start": d.session["start"], "open": d.session["open"]}
+            if d.session
+            else None
+        ),
     ),
     FloSensorDescription(
         key="last_session_energy",

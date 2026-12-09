@@ -2,22 +2,28 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import aiohttp
 import pytest
 from aioresponses import aioresponses
 
-from custom_components.flo_ev.api import FloApi, FloAuthError
+from custom_components.flo_ev.api import FloApi, FloAuthError, FloError
 from custom_components.flo_ev.const import API_BASE, PINGONE_BASE
 
 FLOW = "https://auth.pingone.ca/flows/abc"
 RESUME = "https://auth.pingone.ca/resume?flowId=abc"
 
 
-def _login_ok(m: aioresponses, password_status: int = 200, flow_status: str = "COMPLETED") -> None:
+def _login_ok(
+    m: aioresponses, password_status: int = 200, flow_status: str = "COMPLETED", error_code: str | None = None
+) -> None:
     m.post(f"{PINGONE_BASE}/authorize", payload={"_links": {"usernamePassword.check": {"href": FLOW}}})
-    m.post(FLOW, status=password_status, payload={"status": flow_status, "resumeUrl": RESUME})
+    answer = {"status": flow_status, "resumeUrl": RESUME}
+    if error_code:
+        answer = {"code": "INVALID_DATA", "details": [{"code": error_code}]}
+    m.post(FLOW, status=password_status, payload=answer)
     m.get(RESUME, payload={"authorizeResponse": {"code": "code-1"}})
 
 
@@ -47,7 +53,31 @@ async def test_refresh_token_is_used_first() -> None:
             await api.start_charging("uid", "1")
             assert not any(k[1].path.endswith("/authorize") for k in m.requests)
             start = next(v for k, v in m.requests.items() if k[1].path.endswith("/start"))[0]
-            assert start.kwargs["json"] == {"evseID": "1"}
+            assert json.loads(start.kwargs["data"]) == {"evseId": "1", "evseID": "1"}
+            assert start.kwargs["headers"]["User-Agent"].startswith("okhttp")
+
+
+async def test_stop_has_no_body() -> None:
+    async with aiohttp.ClientSession() as session:
+        api = FloApi(session, "user@example.com", "secret", refresh_token="r0")
+        with aioresponses() as m:
+            m.post(f"{PINGONE_BASE}/token", payload={"access_token": "a2", "expires_in": 3600})
+            m.post(f"{API_BASE}/v3.1/homestation/chargingstation/uid/session/stop", status=200, body="")
+            await api.stop_charging("uid")
+            stop = next(v for k, v in m.requests.items() if k[1].path.endswith("/stop"))[0]
+            assert stop.kwargs["data"] is None
+
+
+async def test_history_follows_pages() -> None:
+    async with aiohttp.ClientSession() as session:
+        api = FloApi(session, "user@example.com", "secret", refresh_token="r0")
+        base = f"{API_BASE}/v3.1/homestation/chargingstation/uid/session/history"
+        with aioresponses() as m:
+            m.post(f"{PINGONE_BASE}/token", payload={"access_token": "a2", "expires_in": 3600})
+            m.get(base, payload={"summary": {"x": 1}, "sessions": [{"uid": "a"}], "nextLink": f"{base}?page=2"})
+            m.get(f"{base}?page=2", payload={"sessions": [{"uid": "b"}], "nextLink": "https://elsewhere.example/p3"})
+            history = await api.session_history("uid")
+    assert [s["uid"] for s in history["sessions"]] == ["a", "b"] and history["summary"] == {"x": 1}
 
 
 async def test_revoked_token_is_renewed_once() -> None:
@@ -60,14 +90,28 @@ async def test_revoked_token_is_renewed_once() -> None:
             assert await api.home_stations() == {"ok": True}
 
 
-@pytest.mark.parametrize(("status", "flow_status"), [(400, "FAILED"), (200, "MFA_REQUIRED")])
-async def test_wrong_password(status: int, flow_status: str) -> None:
+@pytest.mark.parametrize(
+    ("status", "flow_status", "code"),
+    [(400, "", "INVALID_CREDENTIALS"), (400, "", "PASSWORD_LOCKED_OUT"), (200, "AGREEMENT_CONSENT_REQUIRED", None)],
+)
+async def test_refused_sign_in(status: int, flow_status: str, code: str | None) -> None:
     async with aiohttp.ClientSession() as session:
         api = FloApi(session, "user@example.com", "wrong")
         with aioresponses() as m:
-            _login_ok(m, status, flow_status)
+            _login_ok(m, status, flow_status, code)
             with pytest.raises(FloAuthError):
                 await api.authenticate()
+
+
+async def test_lost_flow_is_not_a_password_error() -> None:
+    # PingOne answers NOT_FOUND when it lost the flow: retry later, do not ask for the password again.
+    async with aiohttp.ClientSession() as session:
+        api = FloApi(session, "user@example.com", "secret")
+        with aioresponses() as m:
+            _login_ok(m, 400, "", "NOT_FOUND")
+            with pytest.raises(FloError) as err:
+                await api.authenticate()
+    assert not isinstance(err.value, FloAuthError)
 
 
 async def test_refused_refresh_falls_back_to_password() -> None:

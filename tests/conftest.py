@@ -29,6 +29,8 @@ def mock_api() -> Generator[AsyncMock]:
         api = cls.return_value
         api.authenticate.return_value = None
         api.home_stations.return_value = fixtures.stations()
+        api.user_sessions.return_value = []
+        api.set_configuration.return_value = None
         api.session_history.return_value = fixtures.HISTORY
         api.energy_rate.return_value = fixtures.ENERGY_RATE
         api.start_charging.return_value = None

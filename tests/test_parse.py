@@ -57,5 +57,37 @@ def test_energy_rate() -> None:
 
 def test_new_completed_energy_counts_each_session_once() -> None:
     wh, ids = parse.new_completed_energy(fixtures.HISTORY, set())
-    assert round(wh, 1) == 79999.9 and ids == ["session-a", "session-b"]
+    assert round(wh, 1) == 79999.9 and ids == ["session-b", "session-a"]  # oldest first
     assert parse.new_completed_energy(fixtures.HISTORY, set(ids)) == (0.0, [])
+
+
+def test_new_completed_energy_since() -> None:
+    # Only sessions that ended after "since" are new energy.
+    wh, ids = parse.new_completed_energy(fixtures.HISTORY, set(), since="2026-11-20T00:00:00-05:00")
+    assert ids == ["session-a"] and wh == 41234.5
+
+
+def test_live_session() -> None:
+    ids = {fixtures.STATION_UID}
+    s = parse.live_session([fixtures.live(wh=1500)], ids)
+    assert s["open"] and s["power_w"] == 7680 and s["voltage"] == 240.0 and s["energy_kwh"] == 1.5
+    # Null amperage and voltage when nothing flows.
+    raw = {**fixtures.live(state="NotCharging"), "amperage": None, "voltage": None}
+    assert parse.live_session([raw], ids)["power_w"] == 0
+    # An open session wins over a newer ended one; sessions of other stations are ignored.
+    ended = fixtures.live(state="Completed", start="2026-11-23T19:00:00-05:00", sid="old")
+    other = {**fixtures.live(sid="other"), "station": {"id": "public-station"}}
+    assert parse.live_session([ended, fixtures.live(), other], ids)["id"] == "live-1"
+    assert parse.live_session([other], ids) is None
+
+
+def test_has_session_started() -> None:
+    assert parse.has_session_started(fixtures.HISTORY, "2026-11-20T23:02:00+00:00")  # 18:02 EST, within 5 min
+    assert not parse.has_session_started(fixtures.HISTORY, "2026-11-22T19:00:00-05:00")
+    assert not parse.has_session_started(fixtures.HISTORY, None)
+
+
+def test_legacy_count_and_restricted_access() -> None:
+    assert parse.legacy_count({"legacyHomeStations": [{}, {}]}) == 2 and parse.legacy_count(None) == 0
+    state = parse.station_state(parse.stations(fixtures.HOME_STATIONS)[0])
+    assert state["restricted_access"] is False and fixtures.STATION_UID in state["ids"]
