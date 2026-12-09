@@ -66,11 +66,10 @@
           "suspended_evse": "Paused by the station",
           "finished": "Charging finished",
           "reserved": "Reserved",
-          "unavailable": "Unavailable",
           "faulted": "Faulted",
           "blocked": "Blocked",
           "out_of_order": "Out of order",
-          "unknown": "Unknown"
+          "not_available": "Unavailable"
         },
         "state_attributes": {
           "ocpi_status": {

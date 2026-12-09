@@ -19,7 +19,9 @@ def test_station_state_charging_and_unknown_status() -> None:
     s = parse.station_state(parse.stations(fixtures.stations("Charging"))[0])
     assert s["status"] == "charging" and s["charging"] and s["plugged_in"]
     s = parse.station_state(parse.stations(fixtures.stations("SomethingNew"))[0])
-    assert s["status"] == "unknown" and s["status"] in parse.STATUS_OPTIONS
+    assert s["status"] is None
+    assert "unavailable" not in parse.STATUS_OPTIONS and "unknown" not in parse.STATUS_OPTIONS
+    assert parse.station_state(parse.stations(fixtures.stations("Unavailable"))[0])["status"] == "not_available"
 
 
 def test_stations_ignores_bad_answers() -> None:

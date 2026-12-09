@@ -66,11 +66,10 @@
           "suspended_evse": "En pause (borne)",
           "finished": "Recharge terminée",
           "reserved": "Réservée",
-          "unavailable": "Indisponible",
           "faulted": "En défaut",
           "blocked": "Bloquée",
           "out_of_order": "Hors service",
-          "unknown": "Inconnu"
+          "not_available": "Indisponible"
         },
         "state_attributes": {
           "ocpi_status": {

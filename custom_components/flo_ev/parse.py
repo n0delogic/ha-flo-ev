@@ -14,13 +14,14 @@ STATUS_MAP: dict[str, str] = {
     "SuspendedEVSE": "suspended_evse",
     "Finishing": "finished",
     "Reserved": "reserved",
-    "Unavailable": "unavailable",
+    "Unavailable": "not_available",
     "Faulted": "faulted",
     "Blocked": "blocked",
     "Inoperative": "out_of_order",
     "OutOfOrder": "out_of_order",
 }
-STATUS_OPTIONS: list[str] = sorted(set(STATUS_MAP.values()) | {"unknown"})
+# "unavailable" and "unknown" are reserved by Home Assistant: an unknown status gives the unknown state (None).
+STATUS_OPTIONS: list[str] = sorted(set(STATUS_MAP.values()))
 PLUGGED_IN: frozenset[str] = frozenset({"Preparing", "Charging", "SuspendedEV", "SuspendedEVSE", "Finishing"})
 
 
@@ -44,7 +45,7 @@ def station_state(station: dict[str, Any]) -> dict[str, Any]:
         "firmware": station.get("firmwareVersion"),
         "online": station.get("connectionStatus") == "Online",
         "raw_status": raw,
-        "status": STATUS_MAP.get(raw, "unknown"),
+        "status": STATUS_MAP.get(raw),
         "plugged_in": raw in PLUGGED_IN,
         "charging": raw == "Charging",
         "max_current": connectors[0].get("maxAmperage"),
